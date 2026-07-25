@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { CartService } from '../../services/cart.service';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-toast',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (cart.toastMessage(); as message) {
+    @if (notifications.message(); as message) {
       <div class="toast" role="status" aria-live="polite">
         <span class="check">✓</span>
         {{ message }}
@@ -50,5 +50,5 @@ import { CartService } from '../../services/cart.service';
   `]
 })
 export class ToastComponent {
-  readonly cart = inject(CartService);
+  readonly notifications = inject(NotificationService);
 }

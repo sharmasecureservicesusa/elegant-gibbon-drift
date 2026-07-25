@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CartService } from '../services/cart.service';
+import { NotificationService } from '../services/notification.service';
 
 @Component({
   selector: 'app-newsletter',
@@ -100,12 +100,12 @@ import { CartService } from '../services/cart.service';
   `]
 })
 export class NewsletterComponent {
-  private readonly cart = inject(CartService);
+  private readonly notifications = inject(NotificationService);
   email = signal('');
 
   subscribe(): void {
     if (this.email().trim()) {
-      this.cart.notify('Thanks for subscribing! Check your inbox for 10% off.');
+      this.notifications.show('Thanks for subscribing! Check your inbox for 10% off.');
       this.email.set('');
     }
   }

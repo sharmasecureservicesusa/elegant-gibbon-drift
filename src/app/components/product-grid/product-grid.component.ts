@@ -19,6 +19,20 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
       </div>
 
       <div class="controls">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input
+            type="search"
+            placeholder="Search products..."
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+            aria-label="Search products"
+          />
+        </div>
+
         <div class="filters">
           @for (category of categories; track category) {
             <button
@@ -54,7 +68,13 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
       @if (displayed().length === 0) {
         <div class="empty-state">
-          <p>No products found in this category.</p>
+          <p>
+            @if (searchQuery().trim()) {
+              No products match your search.
+            } @else {
+              No products found in this category.
+            }
+          </p>
         </div>
       }
     </section>
@@ -86,6 +106,31 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
       gap: 18px;
       margin-bottom: 36px;
     }
+    .search {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+    }
+    .search svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--color-text-muted);
+      pointer-events: none;
+    }
+    .search input {
+      width: 100%;
+      padding: 11px 16px 11px 42px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-pill);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search input:focus { border-color: var(--color-primary); }
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -150,6 +195,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
     @media (min-width: 900px) {
       .shop { padding: 64px 48px 100px; }
       .controls { flex-direction: row; justify-content: space-between; align-items: center; }
+      .search { max-width: 240px; }
       .grid { grid-template-columns: repeat(4, 1fr); }
     }
     @keyframes rise {
@@ -164,6 +210,7 @@ export class ProductGridComponent {
   readonly categories = this.productService.getCategories();
   readonly selected = signal('All');
   readonly sort = signal<SortOption>('featured');
+  readonly searchQuery = signal('');
   readonly selectedProduct = signal<Product | null>(null);
 
   constructor() {
@@ -175,6 +222,14 @@ export class ProductGridComponent {
 
   readonly displayed = computed(() => {
     let products = this.productService.getProducts();
+    const query = this.searchQuery().trim().toLowerCase();
+
+    if (query) {
+      products = products.filter((p) =>
+        p.name.toLowerCase().includes(query) ||
+        p.category.toLowerCase().includes(query)
+      );
+    }
 
     if (this.selected() !== 'All') {
       products = products.filter((p) => p.category === this.selected());

@@ -1,13 +1,15 @@
-import { Injectable, afterNextRender, computed, effect, signal } from '@angular/core';
+import { Injectable, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { CartItem, Product } from '../models/product';
+import { NotificationService } from './notification.service';
 
 const CART_KEY = 'lumen_cart';
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private readonly notifications = inject(NotificationService);
+
   readonly items = signal<CartItem[]>([]);
   readonly isOpen = signal(false);
-  readonly toastMessage = signal<string | null>(null);
 
   readonly count = computed(() =>
     this.items().reduce((sum, item) => sum + item.quantity, 0)
@@ -16,8 +18,6 @@ export class CartService {
   readonly total = computed(() =>
     this.items().reduce((sum, item) => sum + item.product.price * item.quantity, 0)
   );
-
-  private toastTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     afterNextRender(() => this.loadFromStorage());
@@ -34,7 +34,7 @@ export class CartService {
       }
       return [...items, { product, quantity: 1 }];
     });
-    this.notify(`${product.name} added to cart`);
+    this.notifications.show(`${product.name} added to cart`);
   }
 
   updateQuantity(productId: number, delta: number): void {
@@ -61,12 +61,6 @@ export class CartService {
 
   closeCart(): void {
     this.isOpen.set(false);
-  }
-
-  notify(message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toastMessage.set(message);
-    this.toastTimer = setTimeout(() => this.toastMessage.set(null), 2500);
   }
 
   private loadFromStorage(): void {
