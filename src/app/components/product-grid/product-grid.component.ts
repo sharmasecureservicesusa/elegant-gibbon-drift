@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ProductService } from '../../services/product.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
 import { ProductDetailModalComponent } from '../product-detail-modal/product-detail-modal.component';
@@ -24,7 +24,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
             <button
               class="chip"
               [class.active]="selected() === category"
-              (click)="selected.set(category)"
+              (click)="selectCategory(category)"
             >
               {{ category }}
             </button>
@@ -44,9 +44,19 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
       <div class="grid">
         @for (product of displayed(); track product.id) {
-          <app-product-card [product]="product" (select)="selectedProduct.set($event)" />
+          <app-product-card
+            [product]="product"
+            [style.animation-delay.ms]="$index * 60"
+            (select)="selectedProduct.set($event)"
+          />
         }
       </div>
+
+      @if (displayed().length === 0) {
+        <div class="empty-state">
+          <p>No products found in this category.</p>
+        </div>
+      }
     </section>
 
     @if (selectedProduct(); as product) {
@@ -126,6 +136,14 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
       grid-template-columns: 1fr;
       gap: 24px;
     }
+    .grid ::ng-deep app-product-card {
+      animation: rise 0.5s ease both;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--color-text-muted);
+    }
     @media (min-width: 600px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -133,6 +151,10 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
       .shop { padding: 64px 48px 100px; }
       .controls { flex-direction: row; justify-content: space-between; align-items: center; }
       .grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   `]
 })
@@ -143,6 +165,13 @@ export class ProductGridComponent {
   readonly selected = signal('All');
   readonly sort = signal<SortOption>('featured');
   readonly selectedProduct = signal<Product | null>(null);
+
+  constructor() {
+    effect(() => {
+      // Re-trigger animations when displayed products change by reading the signal.
+      this.displayed();
+    });
+  }
 
   readonly displayed = computed(() => {
     let products = this.productService.getProducts();
@@ -160,4 +189,13 @@ export class ProductGridComponent {
 
     return [...products].sort(sorter[this.sort()]);
   });
+
+  selectCategory(category: string): void {
+    this.selected.set(category);
+    const shop = document.getElementById('shop');
+    if (shop) {
+      const y = shop.getBoundingClientRect().top + window.scrollY - 100;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }
 }

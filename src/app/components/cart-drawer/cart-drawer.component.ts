@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { CartService } from '../../services/cart.service';
 
@@ -16,7 +16,14 @@ import { CartService } from '../../services/cart.service';
           <button class="close" (click)="cart.closeCart()" aria-label="Close cart">✕</button>
         </div>
 
-        @if (cart.items().length === 0) {
+        @if (checkedOut()) {
+          <div class="success">
+            <span class="check">✓</span>
+            <h3>Order placed!</h3>
+            <p>Thank you for shopping with Lumen. We'll email you the receipt shortly.</p>
+            <button (click)="closeSuccess()">Continue shopping</button>
+          </div>
+        } @else if (cart.items().length === 0) {
           <div class="empty">
             <p>Your cart is empty.</p>
             <button class="continue" (click)="cart.closeCart()">Continue shopping</button>
@@ -44,7 +51,7 @@ import { CartService } from '../../services/cart.service';
               <span>Total</span>
               <strong>{{ cart.total() | currency }}</strong>
             </div>
-            <button class="checkout">Checkout</button>
+            <button class="checkout" (click)="checkout()">Checkout</button>
           </div>
         }
       </aside>
@@ -91,16 +98,38 @@ import { CartService } from '../../services/cart.service';
       transition: background 0.2s;
     }
     .close:hover { background: var(--color-border); }
-    .empty {
+    .empty, .success {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 16px;
-      color: var(--color-text-muted);
+      padding: 24px;
+      text-align: center;
     }
-    .continue {
+    .empty { color: var(--color-text-muted); }
+    .success h3 {
+      font-size: 1.4rem;
+      color: var(--color-text);
+    }
+    .success p {
+      color: var(--color-text-muted);
+      max-width: 280px;
+      line-height: 1.6;
+    }
+    .success .check {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-pill);
+      background: var(--color-primary-soft);
+      color: var(--color-primary-dark);
+      font-size: 1.6rem;
+    }
+    .continue, .success button {
       padding: 12px 24px;
       border: none;
       border-radius: var(--radius-pill);
@@ -206,4 +235,15 @@ import { CartService } from '../../services/cart.service';
 })
 export class CartDrawerComponent {
   readonly cart = inject(CartService);
+  readonly checkedOut = signal(false);
+
+  checkout(): void {
+    this.checkedOut.set(true);
+    this.cart.clear();
+  }
+
+  closeSuccess(): void {
+    this.checkedOut.set(false);
+    this.cart.closeCart();
+  }
 }
