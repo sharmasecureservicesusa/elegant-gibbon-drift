@@ -7,7 +7,7 @@ import { CartService } from '../../services/cart.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (cart.toastMessage(); as message) {
-      <div class="toast">
+      <div class="toast" role="status" aria-live="polite">
         <span class="check">✓</span>
         {{ message }}
       </div>

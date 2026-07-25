@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { Product } from '../../models/product';
 import { CartService } from '../../services/cart.service';
@@ -10,7 +10,7 @@ import { CartService } from '../../services/cart.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="card">
-      <div class="media">
+      <div class="media" (click)="select.emit(product)">
         <img [src]="product.image" [alt]="product.name" loading="lazy" />
         @if (product.tag) {
           <span class="tag">{{ product.tag }}</span>
@@ -18,10 +18,10 @@ import { CartService } from '../../services/cart.service';
       </div>
       <div class="body">
         <span class="category">{{ product.category }}</span>
-        <h3>{{ product.name }}</h3>
+        <h3 (click)="select.emit(product)">{{ product.name }}</h3>
         <div class="row">
           <span class="price">{{ product.price | currency }}</span>
-          <button class="add" (click)="cart.addToCart(product)">Add +</button>
+          <button class="add" (click)="cart.addToCart(product); $event.stopPropagation()">Add +</button>
         </div>
       </div>
     </article>
@@ -40,6 +40,7 @@ import { CartService } from '../../services/cart.service';
     }
     .media {
       position: relative;
+      cursor: zoom-in;
     }
     .media img {
       width: 100%;
@@ -75,7 +76,10 @@ import { CartService } from '../../services/cart.service';
     h3 {
       font-size: 1.05rem;
       font-weight: 700;
+      cursor: pointer;
+      transition: color 0.2s;
     }
+    h3:hover { color: var(--color-primary); }
     .row {
       display: flex;
       align-items: center;
@@ -106,5 +110,6 @@ import { CartService } from '../../services/cart.service';
 })
 export class ProductCardComponent {
   @Input({ required: true }) product!: Product;
+  @Output() select = new EventEmitter<Product>();
   readonly cart = inject(CartService);
 }

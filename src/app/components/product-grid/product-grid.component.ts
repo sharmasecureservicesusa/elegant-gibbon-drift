@@ -1,11 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ProductService } from '../../services/product.service';
 import { ProductCardComponent } from '../product-card/product-card.component';
+import { ProductDetailModalComponent } from '../product-detail-modal/product-detail-modal.component';
+import { Product } from '../../models/product';
+
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
 @Component({
   selector: 'app-product-grid',
   standalone: true,
-  imports: [ProductCardComponent],
+  imports: [ProductCardComponent, ProductDetailModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="shop" class="shop">
@@ -13,23 +17,41 @@ import { ProductCardComponent } from '../product-card/product-card.component';
         <h2>Shop the collection</h2>
         <p>Handpicked pieces designed to last a lifetime.</p>
       </div>
-      <div class="filters">
-        @for (category of categories; track category) {
-          <button
-            class="chip"
-            [class.active]="selected() === category"
-            (click)="selected.set(category)"
-          >
-            {{ category }}
-          </button>
-        }
+
+      <div class="controls">
+        <div class="filters">
+          @for (category of categories; track category) {
+            <button
+              class="chip"
+              [class.active]="selected() === category"
+              (click)="selected.set(category)"
+            >
+              {{ category }}
+            </button>
+          }
+        </div>
+
+        <div class="sort">
+          <label for="sort">Sort by</label>
+          <select id="sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A-Z</option>
+          </select>
+        </div>
       </div>
+
       <div class="grid">
-        @for (product of filtered(); track product.id) {
-          <app-product-card [product]="product" />
+        @for (product of displayed(); track product.id) {
+          <app-product-card [product]="product" (select)="selectedProduct.set($event)" />
         }
       </div>
     </section>
+
+    @if (selectedProduct(); as product) {
+      <app-product-detail-modal [product]="product" (close)="selectedProduct.set(null)" />
+    }
   `,
   styles: [`
     .shop {
@@ -47,12 +69,18 @@ import { ProductCardComponent } from '../product-card/product-card.component';
       margin-bottom: 8px;
     }
     .heading p { color: var(--color-text-muted); }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 36px;
+    }
     .filters {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 10px;
-      margin-bottom: 36px;
     }
     .chip {
       padding: 10px 22px;
@@ -70,6 +98,29 @@ import { ProductCardComponent } from '../product-card/product-card.component';
       border-color: var(--color-primary);
       color: #ffffff;
     }
+    .sort {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sort label {
+      color: var(--color-text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .sort select {
+      padding: 10px 18px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-pill);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .sort select:focus { border-color: var(--color-primary); }
     .grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -80,6 +131,7 @@ import { ProductCardComponent } from '../product-card/product-card.component';
     }
     @media (min-width: 900px) {
       .shop { padding: 64px 48px 100px; }
+      .controls { flex-direction: row; justify-content: space-between; align-items: center; }
       .grid { grid-template-columns: repeat(4, 1fr); }
     }
   `]
@@ -89,12 +141,23 @@ export class ProductGridComponent {
 
   readonly categories = this.productService.getCategories();
   readonly selected = signal('All');
+  readonly sort = signal<SortOption>('featured');
+  readonly selectedProduct = signal<Product | null>(null);
 
-  readonly filtered = computed(() => {
-    const category = this.selected();
-    const products = this.productService.getProducts();
-    return category === 'All'
-      ? products
-      : products.filter((p) => p.category === category);
+  readonly displayed = computed(() => {
+    let products = this.productService.getProducts();
+
+    if (this.selected() !== 'All') {
+      products = products.filter((p) => p.category === this.selected());
+    }
+
+    const sorter: Record<SortOption, (a: Product, b: Product) => number> = {
+      featured: () => 0,
+      'price-asc': (a, b) => a.price - b.price,
+      'price-desc': (a, b) => b.price - a.price,
+      'name-asc': (a, b) => a.name.localeCompare(b.name)
+    };
+
+    return [...products].sort(sorter[this.sort()]);
   });
 }

@@ -73,4 +73,8 @@ export class ProductService {
   getCategories(): string[] {
     return ['All', ...new Set(this.products.map((p) => p.category))];
   }
+
+  getProductById(id: number): Product | undefined {
+    return this.products.find((p) => p.id === id);
+  }
 }
