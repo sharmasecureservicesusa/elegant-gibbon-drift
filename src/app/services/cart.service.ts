@@ -27,7 +27,7 @@ export class CartService {
       }
       return [...items, { product, quantity: 1 }];
     });
-    this.showToast(`${product.name} added to cart`);
+    this.notify(`${product.name} added to cart`);
   }
 
   updateQuantity(productId: number, delta: number): void {
@@ -52,7 +52,7 @@ export class CartService {
     this.isOpen.set(false);
   }
 
-  private showToast(message: string): void {
+  notify(message: string): void {
     clearTimeout(this.toastTimer);
     this.toastMessage.set(message);
     this.toastTimer = setTimeout(() => this.toastMessage.set(null), 2500);
